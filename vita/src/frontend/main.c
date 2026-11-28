@@ -631,9 +631,14 @@ static void load_rom_progress(int p) { rstv_loading_progress(p * 7 / 10); }
 static void load_gpu_progress(int p) { rstv_loading_progress(700 + p * 3 / 10); }
 
 static int s_picked; // game.txt to write (after the loading screen is up)
+static int s_list_exit; // Exit in the list's options: the app closes (no game, no error screen)
 static const char *game_menu(char *buf, int len)
 {
 	const char *set = rstv_game_select(buf[0] ? buf : NULL, ROM_DIR);
+	if (!set) {
+		s_list_exit = 1;
+		return NULL;
+	}
 	snprintf(buf, len, "%s", set);
 	s_picked = 1;
 	return buf;
@@ -1050,6 +1055,10 @@ next_game:
 	}
 	if (!s_autostart && !s_switchto)
 		game = game_menu(game_buf, sizeof(game_buf));
+	if (!game && s_list_exit) {
+		RSTV_LOG("exit: from the game list");
+		goto out;
+	}
 	if (!game) {
 		write_text_file(DATA_DIR "/last_error.txt", "no supported set in " ROM_DIR "\n", 0);
 		fatal_screen(0xFF800000u); // blue: no ROM

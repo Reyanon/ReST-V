@@ -21,13 +21,13 @@ vita)
 	DIR="${BUILD_DIR:-$DIR}"
 	cmake -S vita -B "$DIR" "${GEN[@]}" -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake" \
 		-DCMAKE_BUILD_TYPE="$TYPE" "$@"
-	cmake --build "$DIR" -j
+	cmake --build "$DIR" -j "${RSTV_JOBS:-6}" # (the shared WSL: at most 6 threads a session, RSTV_JOBS to change)
 	;;
 pc)
 	shift
 	DIR="${BUILD_DIR:-build-pc}"
 	cmake -S tools/harness -B "$DIR" "${GEN[@]}" -DCMAKE_BUILD_TYPE=Release "$@"
-	cmake --build "$DIR" -j
+	cmake --build "$DIR" -j "${RSTV_JOBS:-6}" # (the shared WSL: at most 6 threads a session, RSTV_JOBS to change)
 	;;
 *)
 	sed -n '2,5p' "$0" >&2

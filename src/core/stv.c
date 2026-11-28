@@ -799,8 +799,13 @@ void STVSetIdleHacks(int on)
 	rstv_game_hacks = g ? g->hacks : 0;
 	// ADR-151: astrass reads its coins from the BIOS sound mailbox byte 0x4F1; the BIOS sound driver overwrote it
 	// before the game's read whenever the 68K got enough time (the Vita: a coin edge, then SYSTEM CHECKING).
-	// A correctness fix, so also without idle hacks.
-	rstv_coin_mailbox_latch = g && g->romset && !strcmp(g->romset, "astrass");
+	// ADR-253: every set reads it the same way (thuntk / cotton2 started with CREDITS 2). A correctness fix, so also
+	// without idle hacks.
+	rstv_coin_mailbox_latch = g != NULL;
+	{
+		extern void rstv_4f1_reset(void);
+		rstv_4f1_reset(); // (a game started after another one: not still latched)
+	}
 	if (!on || !g)
 		return;
 	{ // ADR-106: generated sets carry MAME pcflush hints (manual sets list their loop heads directly)

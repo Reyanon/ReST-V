@@ -8,4 +8,4 @@ GEN=()
 command -v ninja >/dev/null 2>&1 && GEN=(-G Ninja)
 cmake -S tools/harness -B build-arm "${GEN[@]}" -DCMAKE_BUILD_TYPE=Release \
 	-DCMAKE_TOOLCHAIN_FILE="$ROOT/tools/harness/arm-linux.cmake" -DRSTV_DYNAREC=ON >/dev/null
-cmake --build build-arm -j8
+cmake --build build-arm -j "${RSTV_JOBS:-6}" # (the shared WSL: at most 6 threads a session)

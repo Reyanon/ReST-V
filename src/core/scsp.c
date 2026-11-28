@@ -4842,11 +4842,17 @@ static void rstv_swatch(char w, u32 addr, u32 size, u32 data)
    SYSTEM CHECKING. While latched (SH-2 wrote 0x4F1, has not read it yet) the 68K does not change that byte. */
 extern int rstv_coin_mailbox_latch;
 static volatile int rstv_4f1_latched;
+static volatile u32 rstv_4f1_frame; /* (ADR-253: the frame it was latched; released after 60 frames if never read) */
+/* ADR-253: every set, not astrass only: they all go through the same start (BIOS 0x42B8 writes the coins, the game
+   reads them at 0x060024B0 the next frame); the 68K's mailbox answer in between gave thuntk / cotton2 "CREDITS 2"
+   on the Vita (seen in the PC harness too: sandor, 68K 0x4F1 = 00 between them) */
+#define RSTV_4F1_HELD() (rstv_4f1_latched && (u32)(yabsys.frame_count - rstv_4f1_frame) < 60u)
+void rstv_4f1_reset(void) { rstv_4f1_latched = 0; }
 
 static void FASTCALL
 c68k_byte_write (const u32 adr, u32 data)
 {
-  if (rstv_4f1_latched && (adr & 0xFFFFF) == 0x4F1)
+  if (RSTV_4F1_HELD() && (adr & 0xFFFFF) == 0x4F1)
     return;
   if (adr < 0x100000){
     //if ((adr & 0xFFF) == 0x790){
@@ -4884,7 +4890,7 @@ c68k_word_read (const u32 adr)
 static void FASTCALL
 c68k_word_write (const u32 adr, u32 data)
 {
-  if (rstv_4f1_latched && (adr & 0xFFFFE) == 0x4F0) { /* keep the 0x4F1 half (big-endian: the low byte) */
+  if (RSTV_4F1_HELD() && (adr & 0xFFFFE) == 0x4F0) { /* keep the 0x4F1 half (big-endian: the low byte) */
     c68k_byte_write(adr & ~1u, data >> 8);
     return;
   }
@@ -4957,8 +4963,10 @@ SoundRamWriteByte (u32 addr, u8 val)
 
   //SCSPLOG("SoundRamWriteByte %08X:%02X", addr, val);
   RSTV_SW('S', addr, 1, val);
-  if (rstv_coin_mailbox_latch && addr == 0x4F1)
+  if (rstv_coin_mailbox_latch && addr == 0x4F1) {
+    rstv_4f1_frame = (u32)yabsys.frame_count;
     rstv_4f1_latched = 1;
+  }
   T2WriteByte (SoundRam, addr, val);
   M68K->WriteNotify (addr, 1);
 }

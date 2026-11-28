@@ -907,7 +907,7 @@ static const char *const s_group_name[RSTV_GROUP_COUNT] = { "Board", "Year", "Ma
 // game list options (START in the list): no game. Only Display / Controls / Back, global settings only
 static int s_list_mode;
 // main menu rows -> items (Delete only if per-game settings exist, else Save only. Cheats only for games that have some.
-// Back only in list options)
+// no Back row: START / the back button close the menu)
 static int main_list(int *k)
 {
 	int n = 0;
@@ -920,7 +920,8 @@ static int main_list(int *k)
 		k[n++] = M_REFRESH;
 		k[n++] = M_UPDATE; // (owner: under Refresh ROM list)
 		k[n++] = M_ABOUT;  // (owner: the options had no About)
-		k[n++] = M_BACK;
+		k[n++] = M_EXIT;   // (owner, as in ReBOX: the app can be closed from the list's options too; no Back: START /
+		                   // the back button close them)
 		return n;
 	}
 	for (int m = 0; m < M_BACK; m++) {
@@ -4452,6 +4453,7 @@ const char *rstv_game_select(const char *initial_set, const char *rom_dir)
 				sceIoRemove(DATA_DIR "/listkey");
 				RSTV_LOG("list: test key %x", km);
 				pressed |= km;
+				b |= km; // (and to the options when they are open: one frame held, released at the next)
 				dirty = 1;
 			}
 		}
@@ -4501,10 +4503,18 @@ const char *rstv_game_select(const char *initial_set, const char *rom_dir)
 		} else if (s_list_mode) { // options (Display / Controls, global settings. Saved by rstv_menu_update on close)
 			const rstv_menu_result mr = rstv_menu_update(b);
 			if (mr != RSTV_MENU_STAY) {
+				RSTV_LOG("list: options closed (%d)", (int)mr);
 				s_list_mode = 0;
 				s_page = PAGE_MAIN;
 				s_about_direct = 0;
 				ui_clear(c);
+			}
+			if (mr == RSTV_MENU_EXIT) { // (Exit in the list's options: no game, main closes the app)
+				RSTV_LOG("list: exit from the options");
+				focus_off();
+				rstv_video_strips(NULL, 0, 0, 0);
+				rstv_snap_request(NULL, NULL);
+				return NULL;
 			}
 			if (g_set.list_group != group0) { // (another grouping: the same game, in its tab)
 				group0 = g_set.list_group;
@@ -4602,6 +4612,7 @@ const char *rstv_game_select(const char *initial_set, const char *rom_dir)
 				s_about_direct = 1;
 				s_prev_buttons = b;
 			} else if (pressed & SCE_CTRL_START) { // options: edit and save global settings only
+				RSTV_LOG("list: options open");
 				rstv_settings_use_global();
 				s_list_mode = 1;
 				s_page = PAGE_MAIN;

@@ -156,7 +156,7 @@ void rstv_fps_update(float fps, unsigned frame); // every frame (display refresh
 void rstv_menu_selftest(void);
 
 // start screen game select (ADR-096·126, Reirem list): board tabs, SELECT filter (Playable/All/Favorites), □ favorite, START options,
-// △ About. Returns the picked set name
+// △ About. Returns the picked set name, or NULL for Exit in the START options (the app closes)
 const char *rstv_game_select(const char *initial_set, const char *rom_dir);
 
 #endif
